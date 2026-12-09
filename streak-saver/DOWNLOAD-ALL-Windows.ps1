@@ -1,6 +1,6 @@
-# Run the full download with default settings (login + crawl + zip).
-# Double-click this file after START-HERE-Windows.bat has finished once.
-$ErrorActionPreference = "Stop"
+# Run the whole download with default settings, then open the archive.
+# Double-click, or right-click -> "Run with PowerShell".
+$ErrorActionPreference = "Continue"
 Set-Location -Path $PSScriptRoot
 
 $python = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
@@ -10,24 +10,18 @@ if (-not (Test-Path $python)) {
     exit 1
 }
 
-Write-Host "Step 1 of 2: log in. A browser window opens - sign in to streak.tech." -ForegroundColor Cyan
-& $python -m streak_saver login
+Write-Host "Step 1 of 3: log in. A browser window opens - sign in to streak.tech." -ForegroundColor Cyan
+& $python streak_saver.py login
 
 Write-Host ""
-Write-Host "Step 2 of 2: downloading every page. This can take a while." -ForegroundColor Cyan
-Write-Host "You can close this window only after it says 'open this file'." -ForegroundColor DarkGray
-& $python -m streak_saver crawl --out streak-site --zip
+Write-Host "Step 2 of 3: downloading every page (menus, submenus, dashboard)." -ForegroundColor Cyan
+Write-Host "Keep this window open. Press Ctrl+C to stop - resume later with option 5." -ForegroundColor DarkGray
+& $python streak_saver.py crawl --out streak-site --zip
 
 Write-Host ""
-Write-Host "Checking the archive..." -ForegroundColor Cyan
-& $python -m streak_saver verify --out streak-site
+Write-Host "Step 3 of 3: checking that every saved link resolves..." -ForegroundColor Cyan
+& $python streak_saver.py verify --out streak-site
 
-$index = Join-Path $PSScriptRoot "streak-site\index.html"
-if (Test-Path $index) {
-    Write-Host ""
-    Write-Host "Done. Opening $index" -ForegroundColor Green
-    Start-Process $index
-} else {
-    Write-Host "The archive folder was not created - read the messages above." -ForegroundColor Red
-}
-Read-Host "Press Enter to close"
+Write-Host ""
+Write-Host "Opening the archive. Close the console window when you are done." -ForegroundColor Green
+& $python viewer.py --out streak-site

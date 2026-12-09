@@ -6,24 +6,20 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from streak_saver.config import Config
-from streak_saver.crawler import Saver
-from streak_saver.engine_static import StaticEngine
-from streak_saver.verify import verify
-from tests.mock_site import MockSite
+import streak_saver as S
 
 
 class CrawlEndToEnd(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.site = MockSite().__enter__()
+        cls.site = S.MockSite().__enter__()
 
     @classmethod
     def tearDownClass(cls):
         cls.site.__exit__(None, None, None)
 
     def make_saver(self, out: Path, *, login=True, **overrides):
-        cfg = Config()
+        cfg = S.Config()
         cfg.start_urls = [self.site.url + "/"]
         cfg.login_url = self.site.url + "/login"
         cfg.allowed_hosts = {"127.0.0.1"}
@@ -34,11 +30,11 @@ class CrawlEndToEnd(unittest.TestCase):
         for key, value in overrides.items():
             setattr(cfg, key, value)
         cfg.ensure_dirs()
-        engine = StaticEngine(cfg)
+        engine = S.StaticEngine(cfg)
         if login:
             engine.fetcher._add_cookies([{"name": "session", "value": "mock-ok",
                                           "domain": "127.0.0.1", "path": "/"}])
-        saver = Saver(cfg, engine, log=lambda *_: None)
+        saver = S.Saver(cfg, engine, log=lambda *_: None)
         return saver
 
     def test_logged_in_crawl_saves_every_menu_page(self):
@@ -65,7 +61,7 @@ class CrawlEndToEnd(unittest.TestCase):
             self.assertTrue((out / "assets/127.0.0.1/static/fonts/x.woff2").exists())
 
             # every local link resolves
-            result = verify(out)
+            result = S.verify(out)
             self.assertEqual(result.missing, [], result.missing[:5])
 
             # saved page points at relative files, not the live site

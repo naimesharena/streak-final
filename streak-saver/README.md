@@ -1,162 +1,158 @@
-# StreakSaver — offline archive of streak.tech
+# StreakSaver — download streak.tech into an offline copy
 
-Downloads **streak.tech** — including the pages behind the login/dashboard — into a
-folder you can browse **completely offline**. Every menu, dropdown, submenu and
-sub-page that gets discovered is saved as its own HTML file, with CSS, JS, images
-and fonts rewritten to local relative paths, plus an index, a menu tree, a full
-sitemap and offline search.
+Two files. That's the whole tool.
 
-Built for the situation "the site is shutting down and I want my own copy".
+| File | What it does |
+|---|---|
+| **`streak_saver.py`** | **The one program.** Logs in, downloads every page (menus, submenus, dropdown pages, dashboard), rewrites the links, and builds the offline index. |
+| **`viewer.py`** | **Only opens** the downloaded site offline. Never downloads anything. |
 
 ```
 streak-site/
-├── index.html          ← open this first
-├── menus.html          ← menu / submenu / page tree
-├── sitemap.html        ← every URL seen, incl. pages that needed login
-├── search.html         ← offline search over every saved page
-├── pages/…             ← the saved pages, mirroring the site's URL paths
-├── assets/…            ← css, js, images, fonts
-├── _api/…              ← (optional) JSON responses captured while crawling
-└── README.md
+├── index.html      ← start here
+├── menus.html      ← menu / submenu / page tree
+├── sitemap.html    ← every URL, incl. any that needed login
+├── search.html     ← search all saved pages, offline
+├── pages/…         ← the pages themselves
+├── assets/…        ← css, js, images, fonts
+└── _api/…          ← optional JSON snapshots (--save-api)
 ```
 
 ---
 
-## Windows: three steps
+## Use it (Windows)
 
-1. **Install Python 3** (once): <https://www.python.org/downloads/windows/>
-   During setup, tick **“Add python.exe to PATH”**.
-2. **Double-click `START-HERE-Windows.bat`.**
-   First run creates a private environment (`.venv`) and downloads Chromium.
-3. In the menu press **`1`** (log in), then **`2`** (download everything), then **`3`** to open it.
+1. Install Python 3 once: <https://www.python.org/downloads/windows/>
+   Tick **“Add python.exe to PATH”** during setup.
+2. Double-click **`START-HERE-Windows.bat`** (first run installs the optional browser).
+3. In the menu: **1** log in → **2** download everything → **3** open it.
 
-That's it. The archive is the `streak-site` folder — copy it to a USB stick, a
-cloud drive, anywhere. It needs no internet and no server.
+Or without the .bat, in a terminal:
 
-> Prefer a single clickable run for the whole thing? After the first setup, run
-> `DOWNLOAD-ALL-Windows.ps1` (right-click → *Run with PowerShell*). It logs in,
-> crawls, verifies and opens the result.
+```bat
+pip install playwright
+python -m playwright install chromium
+
+python streak_saver.py login      :: sign in once, saves session.json
+python streak_saver.py crawl --zip
+python streak_saver.py verify     :: proves every local link resolves
+
+python viewer.py                  :: open the archive offline
+```
+
+`DOWNLOAD-ALL-Windows.ps1` does login → crawl → verify → open in one go.
 
 ---
 
-## Why a browser login
-
-The dashboard is client-side rendered and sits behind an authenticated session.
-`streak-saver login` opens a normal Chromium window; **you** sign in (password,
-Google/SSO, 2FA and captcha all work because you are driving). The tool only
-saves the resulting session cookies to `session.json` and reuses them, so the
-crawl can render the dashboard exactly as you see it.
-
-* `session.json` is as sensitive as being logged in — **keep it private**, delete
-  it when you are done (`streak-saver` never uploads it anywhere).
-* Sessions expire; if a re-run suddenly reports many `AUTH` pages, just log in again.
-
----
-
-## Commands
+## `streak_saver.py` — the downloader
 
 ```
-streak-saver menu                     # interactive menu (what the .bat opens)
-streak-saver login                    # log in once, save session.json
-streak-saver crawl                    # download everything (resumes automatically)
-streak-saver crawl --keep-js          # keep the site's JS instead of stripping it
-streak-saver crawl --save-api         # also capture JSON/XHR responses to _api/
-streak-saver crawl --seed <URL>       # crawl an extra page first (e.g. your dashboard)
-streak-saver verify  -o streak-site   # prove every local link resolves
-streak-saver build   -o streak-site   # rebuild index/menus/sitemap after a crawl
-streak-saver demo                     # self-test against a built-in fake site
-streak-saver doctor                   # check Python, Playwright, browser, network
+python streak_saver.py                # no arguments = the menu
+python streak_saver.py login          # log in once in a real browser
+python streak_saver.py crawl          # download everything (resumable)
+python streak_saver.py verify         # check the archive's links
+python streak_saver.py demo           # self-test against a fake site, no internet
+python streak_saver.py doctor         # check Python / Playwright / network
 ```
-
-Useful flags for `crawl`:
 
 | Flag | Meaning |
 |---|---|
 | `-o, --out DIR` | output folder (default `streak-site`) |
-| `--max-pages N` | stop after N pages (default 5000) |
-| `--max-depth N` | link depth limit (default 12) |
-| `--delay S` | pause between pages (default 0.35 s — please keep it polite) |
-| `--include REGEX` / `--exclude REGEX` | restrict which URLs are crawled |
+| `--zip` | also create `streak-site.zip` |
+| `--seed URL` | crawl an extra page first (e.g. your dashboard) |
+| `--max-pages N` / `--max-depth N` | limits (default 5000 / 12) |
+| `--delay S` | pause between pages (default 0.35 s) |
+| `--include REGEX` / `--exclude REGEX` | restrict what is crawled |
+| `--save-api` | also store JSON/XHR responses in `_api/` |
+| `--keep-js` | keep the site's JavaScript (default: strip it so saved pages keep their content) |
 | `--headed` | watch the browser work |
-| `--no-menus` | don't open dropdowns/hover menus |
-| `--no-scroll` | don't scroll to trigger lazy content |
-| `--no-login` | crawl only what is public |
-| `--no-resume` | start from scratch instead of continuing |
-| `--zip` | also produce `streak-site.zip` |
+| `--no-menus` / `--no-scroll` | don't open dropdowns / don't scroll for lazy content |
+| `--no-login` | only what is public |
+| `--no-resume` | start from scratch |
 
-Everything is resumable: stop with Ctrl+C at any time and run the crawl again —
-saved pages are not re-downloaded.
+### Why a browser login
+
+The dashboard is rendered in JavaScript behind a session, so `login` opens a
+normal Chromium window and **you** sign in — password, Google/SSO, 2FA and captcha
+all work because you are driving. Only the session cookies are written to
+`session.json` on your machine. Nothing is uploaded, and the tool never sees or
+stores your password.
+
+`session.json` is as sensitive as being logged in: keep it private and delete it
+when you are done.
+
+### What gets saved
+
+* every same-host link: anchors, `data-href`/`onclick` routes, iframes, form
+  actions, `<link>`, meta-refresh;
+* **dropdowns and hover menus are opened before each page is captured**, so items
+  that only exist after a click are found too;
+* SPA hash routes (`/app#/deals/42`) and query variants (`?range=30d` vs `90d`)
+  each become their own file instead of overwriting each other;
+* CSS with `@import`/`url()` chains, fonts, `srcset`/`data-src` variants, inline
+  `style="url(...)"`, `<style>` blocks;
+* optional route mining inside downloaded JS bundles.
+
+Crawls are **resumable**: Ctrl+C any time, run `crawl` again, saved pages are not
+re-fetched. Logout, delete and OAuth endpoints are never crawled.
+
+### Not saved
+
+* POST-only results (saved filters, “generate report”) — crawl the resulting GET URL with `--seed`;
+* JSON/XHR payloads unless you pass `--save-api`;
+* live data — the archive is a snapshot.
 
 ---
 
-## What is covered
+## `viewer.py` — open it offline
 
-* every same-host link found in anchors, buttons with `data-href`/`onclick`,
-  `iframe`s, form actions, `<link rel=…>`, meta-refresh targets;
-* dropdown/hover menus are **opened before** the page is captured, so menu items
-  that only exist after a click are discovered too;
-* SPA hash routes (`/app#/deals/42`) get their own file each;
-* query-string variants (`/reports?range=30d` vs `?range=90d`) are kept as
-  separate files instead of overwriting each other;
-* lazy images (`srcset`, `data-src`), inline `style="url(...)"`, `<style>` blocks
-  and CSS `@import`/`url()` chains (fonts included);
-* optional route mining inside downloaded JS bundles (`/deals/...` style literals);
-* each saved page gets a small notice bar linking back to Home / Menus / All pages.
+```bat
+python viewer.py                  :: find ./streak-site and open it
+python viewer.py -o my-archive    :: a specific folder
+python viewer.py --list           :: list the saved pages
+python viewer.py --find invoice   :: search saved pages
+```
 
-## What is *not* saved
+It serves the folder on `127.0.0.1` and opens your browser, because pages opened
+straight from `file://` are subject to browser rules that can hide content or
+block relative links. Close the window (or Ctrl+C) to stop it.
 
-* **POST-only results** (saved filters, "generate report" actions) — crawl the
-  resulting GET URL instead, or use `--seed`;
-* **file downloads** behind the dashboard (attachments, CSV exports) unless the
-  link is a normal `<a href>` — switch on `--save-api` for JSON endpoints;
-* **live data** — the archive is a snapshot; numbers won't update;
-* **logout/delete/OAuth endpoints** are deliberately never crawled.
+You can also just double-click `streak-site/index.html` — it works, the viewer is
+only nicer for pages that use iframes or stricter browser rules.
+
+---
 
 ## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
 | `Playwright is not installed` | `pip install playwright` then `python -m playwright install chromium` |
-| `Could not launch a browser` | install Google Chrome (or Edge); the tool uses it automatically |
-| Many pages marked `AUTH` | run `streak-saver login` again, then `streak-saver crawl` |
-| Pages look empty | you used `--keep-js`; drop it (default strips JS so captured content stays visible) |
-| Screenshot-ish layout breaks | the site may need its own fonts from a blocked CDN; check `verify` output |
-| Corporate proxy/VPN blocks the site | `streak-saver doctor` tells you exactly what fails |
-| Site shows a captcha mid-crawl | slow down with `--delay 2` or crawl in `--headed` mode |
+| `Could not launch a browser` | install Google Chrome or Edge; it is used automatically |
+| Many pages marked `AUTH` | `python streak_saver.py login` again, then `crawl` (it resumes) |
+| Saved pages look empty | you used `--keep-js`; drop it |
+| Site is slow / errors appear | `--delay 1`, or crawl with `--headed` and watch |
+| Nothing found by the viewer | `python viewer.py -o <the folder you crawled into>` |
 
-## Honest note
-
-This is a personal-archive tool: use it for **your own account and your own data**,
-keep the request rate low, and respect streak.tech's terms and any notice they
-publish about the shutdown. It does not bypass authentication — it uses a session
-*you* create by logging in yourself.
+**Honest note:** use this for your own account and your own data, keep the request
+rate low, and respect streak.tech's terms and any shutdown notice they publish.
+It does not bypass authentication — it uses a session you create by logging in.
 
 ---
 
-## For developers
+## Development (optional)
 
-Pure standard-library core, no runtime dependencies; Playwright is optional.
-
-```
-streak_saver/
-├── cli.py            commands + interactive menu
-├── config.py         all settings
-├── crawler.py        queue, dedupe, asset registry, resume state
-├── engine_static.py  stdlib engine (no JS) — also used by the tests
-├── engine_playwright.py  real browser: login, menu expansion, capture
-├── htmlproc.py       forgiving HTML parser/serialiser + link rewriting
-├── urls.py           normalisation, URL → file mapping, filters
-├── report.py         index / menus / sitemap / search generation
-├── verify.py         offline link checker
-└── http_client.py    cookie-aware HTTP with TLS/gzip handling
-```
+`streak_saver.py` is deliberately one flat file: standard library only, with
+Playwright as the single optional dependency. Sections are marked with banner
+comments (URL mapping, HTML rewriting, engines, crawler, reporting, CLI).
 
 ```bash
-python -m unittest discover -s tests -t .     # 49 tests, no network needed
-python -m streak_saver demo -o demo-site      # end-to-end against a fake site
-python -m streak_saver verify -o demo-site
+python -m unittest discover -s tests -t .   # 50 tests, no network needed
+python streak_saver.py demo -o demo-site    # full pipeline against a fake site
+python streak_saver.py verify -o demo-site
 ```
 
-Tests run a local fake "streak.tech" (login form, cookie-gated dashboard, nested
-menus, SPA hash routes, CSS `@import`, `srcset`, …) so the whole pipeline is
-covered without touching the real site.
+The tests import `streak_saver` and spin up the built-in fake streak.tech (login
+form, cookie-gated dashboard, nested dropdowns, SPA hash routes, `@import` fonts,
+`srcset`, downloads, a logout endpoint that must never be crawled). They cover
+URL→file mapping (Windows-safe, query/hash variants), the HTML rewriter, CSS
+rewriting, resume behaviour, page limits, robots handling and script stripping.

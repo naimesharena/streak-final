@@ -1,7 +1,7 @@
 import posixpath
 import unittest
 
-from streak_saver import htmlproc, urls as U
+import streak_saver as S
 
 
 class FakeLinker:
@@ -12,45 +12,45 @@ class FakeLinker:
 
     def asset(self, url, kind="asset"):
         self.assets.append(url)
-        return U.asset_relpath(url)
+        return S.asset_relpath(url)
 
     def page(self, url):
         self.pages.append(url)
-        return "pages/" + U.page_relpath(url)
+        return "pages/" + S.page_relpath(url)
 
     def is_internal(self, url):
-        return U.host_allowed(U.info(url).host, {"streak.tech", "*.streak.tech"})
+        return S.host_allowed(S.url_info(url).host, {"streak.tech", "*.streak.tech"})
 
 
 class TreeTests(unittest.TestCase):
     def test_roundtrip_text_and_attrs(self):
-        out = htmlproc.serialize(htmlproc.TreeBuilder().parse('<p class="a">a &amp; b</p>'))
+        out = S.serialize(S.TreeBuilder().parse('<p class="a">a &amp; b</p>'))
         self.assertIn('class="a"', out)
         self.assertIn("a &amp; b", out)
 
     def test_implicit_close(self):
-        out = htmlproc.serialize(htmlproc.TreeBuilder().parse("<ul><li>a<li>b</ul>"))
+        out = S.serialize(S.TreeBuilder().parse("<ul><li>a<li>b</ul>"))
         self.assertEqual(out.count("</li>"), 2)
 
     def test_void_tags_not_closed(self):
-        out = htmlproc.serialize(htmlproc.TreeBuilder().parse("<br><img src=x>"))
+        out = S.serialize(S.TreeBuilder().parse("<br><img src=x>"))
         self.assertNotIn("</br>", out)
         self.assertNotIn("</img>", out)
 
     def test_script_body_not_escaped(self):
         src = "<script>if (a < b && c > d) x();</script>"
-        out = htmlproc.serialize(htmlproc.TreeBuilder().parse(src))
+        out = S.serialize(S.TreeBuilder().parse(src))
         self.assertIn("a < b && c > d", out)
 
     def test_broken_markup_survives(self):
-        out = htmlproc.serialize(htmlproc.TreeBuilder().parse("<div><p>hi</div></span>"))
+        out = S.serialize(S.TreeBuilder().parse("<div><p>hi</div></span>"))
         self.assertIn("hi", out)
 
 
 class RewriteTests(unittest.TestCase):
     def rewrite(self, doc, url="https://www.streak.tech/app/x"):
         linker = FakeLinker()
-        text, stats, discovered = htmlproc.rewrite_document(
+        text, stats, discovered = S.rewrite_document(
             doc, url, "pages/app/x.html", linker)
         return text, stats, discovered, linker
 
@@ -130,7 +130,7 @@ class RewriteTests(unittest.TestCase):
 
 class CssTests(unittest.TestCase):
     def test_url_and_import(self):
-        css, stats = htmlproc.rewrite_css(
+        css, stats = S.rewrite_css(
             "@import url('/a.css');.b{background:url(../img/c.png)}",
             "https://streak.tech/css/main.css", FakeLinker(), "assets/streak.tech/css/main.css")
         self.assertIn("../a.css", css)
@@ -138,18 +138,18 @@ class CssTests(unittest.TestCase):
         self.assertEqual(stats.assets, 2)
 
     def test_data_uri_untouched(self):
-        css, _ = htmlproc.rewrite_css(".a{background:url(data:image/png;base64,AAA)}",
+        css, _ = S.rewrite_css(".a{background:url(data:image/png;base64,AAA)}",
                                       "https://streak.tech/a.css", FakeLinker(), "a.css")
         self.assertIn("data:image/png;base64,AAA", css)
 
     def test_extension_guess(self):
-        self.assertEqual(htmlproc.guess_asset_extension("https://x/y.png", ""), ".png")
-        self.assertEqual(htmlproc.guess_asset_extension("https://x/font", "font/woff2"), ".woff2")
-        self.assertEqual(htmlproc.guess_asset_extension("https://x/thing", ""), ".bin")
+        self.assertEqual(S.guess_asset_extension("https://x/y.png", ""), ".png")
+        self.assertEqual(S.guess_asset_extension("https://x/font", "font/woff2"), ".woff2")
+        self.assertEqual(S.guess_asset_extension("https://x/thing", ""), ".bin")
 
     def test_rel_helpers(self):
-        self.assertEqual(htmlproc._rel("pages/app/x.html", "pages/app/y.html"), "y.html")
-        self.assertEqual(htmlproc._rel("pages/a/b/c.html", "index.html"), "../../../index.html")
+        self.assertEqual(S._rel("pages/app/x.html", "pages/app/y.html"), "y.html")
+        self.assertEqual(S._rel("pages/a/b/c.html", "index.html"), "../../../index.html")
 
 
 if __name__ == "__main__":
