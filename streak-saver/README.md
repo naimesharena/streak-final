@@ -40,7 +40,6 @@ python streak_saver.py verify     :: proves every local link resolves
 python viewer.py                  :: open the archive offline
 ```
 
-`DOWNLOAD-ALL-Windows.ps1` does login → crawl → verify → open in one go.
 
 ---
 
@@ -136,23 +135,3 @@ only nicer for pages that use iframes or stricter browser rules.
 **Honest note:** use this for your own account and your own data, keep the request
 rate low, and respect streak.tech's terms and any shutdown notice they publish.
 It does not bypass authentication — it uses a session you create by logging in.
-
----
-
-## Development (optional)
-
-`streak_saver.py` is deliberately one flat file: standard library only, with
-Playwright as the single optional dependency. Sections are marked with banner
-comments (URL mapping, HTML rewriting, engines, crawler, reporting, CLI).
-
-```bash
-python -m unittest discover -s tests -t .   # 50 tests, no network needed
-python streak_saver.py demo -o demo-site    # full pipeline against a fake site
-python streak_saver.py verify -o demo-site
-```
-
-The tests import `streak_saver` and spin up the built-in fake streak.tech (login
-form, cookie-gated dashboard, nested dropdowns, SPA hash routes, `@import` fonts,
-`srcset`, downloads, a logout endpoint that must never be crawled). They cover
-URL→file mapping (Windows-safe, query/hash variants), the HTML rewriter, CSS
-rewriting, resume behaviour, page limits, robots handling and script stripping.

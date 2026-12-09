@@ -10,6 +10,8 @@ Two files do everything, in [`streak-saver/`](streak-saver/README.md):
 | `streak_saver.py` | the downloader — login, crawl every menu/submenu/page, build the offline site |
 | `viewer.py` | opens the downloaded site offline (and nothing else) |
 
+(`START-HERE-Windows.bat` is the one-click launcher for those two.)
+
 ## Quick start (Windows)
 
 1. Install Python 3 and tick *“Add python.exe to PATH”* — <https://www.python.org/downloads/windows/>
