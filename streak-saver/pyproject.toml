@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "streak-saver"
+version = "1.0.0"
+description = "Personal offline archive builder for streak.tech (including the logged-in dashboard)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "StreakSaver" }]
+keywords = ["archive", "crawler", "offline", "streak.tech", "playwright"]
+dependencies = []
+
+[project.optional-dependencies]
+browser = ["playwright>=1.40"]
+
+[project.scripts]
+streak-saver = "streak_saver.cli:main"
+
+[tool.setuptools]
+packages = ["streak_saver"]
+
+[tool.setuptools.package-data]
+streak_saver = ["py.typed"]

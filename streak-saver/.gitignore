@@ -1,0 +1,14 @@
+# crawl output
+streak-site/
+demo-site/
+*.zip
+session.json
+
+# python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.browser-installed
