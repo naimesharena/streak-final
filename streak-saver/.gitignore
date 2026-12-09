@@ -1,0 +1,8 @@
+streak-site/
+demo-site/
+*.zip
+session.json
+.venv/
+__pycache__/
+*.py[cod]
+.browser-installed
