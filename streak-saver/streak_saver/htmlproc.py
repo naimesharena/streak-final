@@ -375,7 +375,7 @@ def rewrite_document(
                 else:
                     node.set(attr, target)
                 return
-            if node.tag in ("a", "area"):
+            if node.tag in ("a", "area", "iframe", "frame"):
                 discovered.append(target)
             local_page = linker.page(target)
             if local_page:
@@ -432,8 +432,11 @@ def rewrite_document(
             node.delete("crossorigin")
             continue
         for attr, mode in URL_ATTRS.items():
-            if node.get(attr) is not None:
-                resolve_attr(node, attr, mode)
+            if node.get(attr) is None:
+                continue
+            if node.tag in ("iframe", "frame") and attr == "src":
+                mode = "link"          # an embedded document is a page, not an asset
+            resolve_attr(node, attr, mode)
         if rewrite_srcset:
             for attr in SRCSET_ATTRS:
                 if node.get(attr) is not None:

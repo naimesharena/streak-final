@@ -108,6 +108,11 @@ class RewriteTests(unittest.TestCase):
         self.assertIn('href="#top"', text)
         self.assertEqual(stats.links, 0)
 
+    def test_iframes_are_saved_as_pages(self):
+        text, stats, discovered, _ = self.rewrite('<iframe src="/embed/widget"></iframe>')
+        self.assertIn('src="../embed/widget/index.html"', text)
+        self.assertTrue(any("/embed/widget" in url for url in discovered))
+
     def test_charset_and_title_added(self):
         text, *_ = self.rewrite("<html><body>x</body></html>")
         self.assertIn('charset="utf-8"', text)
